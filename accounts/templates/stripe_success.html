@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Payment Successful</title>
+
+    <!-- Auto redirect after 3 seconds -->
+    <meta http-equiv="refresh" content="3;url=https://genuine-cascaron-4ecdd6.netlify.app/" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                         Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue",
+                         Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f4ff, #f9fbff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #1f2937;
+        }
+
+        .card {
+            background: #ffffff;
+            max-width: 420px;
+            width: 90%;
+            padding: 40px 35px;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: #eafaf1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            color: #16a34a;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            color: #16a34a;
+        }
+
+        p {
+            margin: 12px 0 0;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #4b5563;
+        }
+
+        .hint {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">✓</div>
+        <h1>Payment Successful</h1>
+        <p>Your subscription has been activated successfully.</p>
+        <p class="hint">You’ll be redirected back to the app in a moment.</p>
+    </div>
+</body>
+</html>
