@@ -127,9 +127,6 @@ class ChatMessage(models.Model):
 
 # subscription models ---------------------------
 
-# ===============================
-# SUBSCRIPTION MODELS
-# ===============================
 
 class SubscriptionPlan(models.Model):
     PLAN_CHOICES = (
@@ -184,3 +181,43 @@ class WhatsAppUserSubscription(models.Model):
 
     def __str__(self):
         return f"{self.user.phone} - {self.plan.name}"
+
+
+
+
+
+
+# wasender model 
+
+
+# bot/models.py
+from django.db import models
+
+
+class UserState(models.Model):
+    phone = models.CharField(max_length=30, unique=True)
+    language = models.CharField(max_length=10, default="en")
+    current_quiz_id = models.IntegerField(null=True, blank=True)
+    score = models.IntegerField(default=0)
+
+    def __str__(self):
+        return self.phone
+
+
+class QuizQuestion(models.Model):
+    question = models.TextField()
+    option_a = models.CharField(max_length=255)
+    option_b = models.CharField(max_length=255)
+    option_c = models.CharField(max_length=255)
+    correct = models.CharField(max_length=1)  # A/B/C
+    language = models.CharField(max_length=10, default="en")
+
+    def __str__(self):
+        return self.question[:40]
+
+
+class Feedback(models.Model):
+    phone = models.CharField(max_length=30)
+    rating = models.IntegerField(null=True, blank=True)
+    comment = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

@@ -24,16 +24,12 @@ SECRET_KEY = 'django-insecure-$5h3i2#$qg#58b1)j00cluqvel2&rp_e^fp**(8f&xyl)!$l71
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
-<<<<<<< HEAD
 
-=======
-CSRF_TRUSTED_ORIGINS = ['http://127.0.0.1:8000', 'https://*.ngrok-free.app']
->>>>>>> 60b26e274a0da8b275ef57b0c42eee4ceb6eb971
 
 # Application definition
 
 INSTALLED_APPS = [
-       "corsheaders",
+    "corsheaders",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -41,31 +37,15 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     # app 
-<<<<<<< HEAD
     'accounts',
-=======
-    'calendy',
->>>>>>> 60b26e274a0da8b275ef57b0c42eee4ceb6eb971
     # framework 
     'rest_framework',
 ]
 
-<<<<<<< HEAD
+
 AUTH_USER_MODEL = "accounts.User"
 
-
-=======
-
-CALENDLY_PERSONAL_ACCESS_TOKEN = config("CALENDLY_PERSONAL_ACCESS_TOKEN")
-CELERY_BROKER_URL = 'redis://localhost:6379/0'
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
-
-
-print("Calendly Token: is found", CALENDLY_PERSONAL_ACCESS_TOKEN)
-
->>>>>>> 60b26e274a0da8b275ef57b0c42eee4ceb6eb971
-MIDDLEWARE = [
-   
+MIDDLEWARE = [   
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -128,8 +108,6 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),     
     "ROTATE_REFRESH_TOKENS": True,                 
     "BLACKLIST_AFTER_ROTATION": True,                
-    
- 
     "ALGORITHM": "HS256",
     "SIGNING_KEY": SECRET_KEY,
     "AUTH_HEADER_TYPES": ("Bearer",),
@@ -145,7 +123,7 @@ EMAIL_USE_TLS = config('EMAIL_USE_TLS', cast=bool)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')
 GEMINI_API_KEY = config('GEMINI_API_KEY')
-print("Gemini Key:", GEMINI_API_KEY)
+
 
 
 
@@ -156,12 +134,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 TWILIO_SID = os.getenv("TWILIO_SID")
-print("Twilio SID:", TWILIO_SID)
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 TWILIO_WHATSAPP_NUMBER = os.getenv("TWILIO_WHATSAPP_NUMBER")
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
 
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
+API_BASE_URL = os.getenv("API_BASE_URL")
+API_TOKEN = os.getenv("API_TOKEN")
 
 
 STRIPE_SUCCESS_URL = "http://127.0.0.1:7070/auth/stripe/success/"

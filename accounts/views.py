@@ -45,234 +45,201 @@ class LoginView(TokenObtainPairView):
 
 
 
-# from rest_framework.views import APIView
-# from rest_framework.response import Response
-# from rest_framework.permissions import AllowAny
-
-# class TwilioWhatsAppWebhook(APIView):
-#     permission_classes = [AllowAny]
-
-#     def post(self, request):
-#         from_number = request.data.get("From")   
-#         body = request.data.get("Body")       
-
-#         print("FROM:", from_number)
-#         print("TEXT:", body)
-
-        
-#         reply = f"You said: {body}"
-
-        
-#         return Response(
-#             f"""
-#             <Response>
-#                 <Message>{reply}</Message>
-#             </Response>
-#             """,
-#             content_type="application/xml"
-#         )
-
-
 from django.http import HttpResponse
-from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
-import os, threading, traceback
 
-from .services import process_whatsapp_message
-from .stt import voice_to_text
-from .voice import text_to_voice
-from .twilio_sender import send_whatsapp_voice
+from django.views.decorators.csrf import csrf_exempt
+ 
+VERIFY_TOKEN = "serjio_whatsapp_verify_2025"
+ 
+@csrf_exempt
 
-from django.http import HttpResponse
-from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
+def meta_webhook(request):
+
+    if request.method == "GET":
+
+        mode = request.GET.get("hub.mode")
+
+        token = request.GET.get("hub.verify_token")
+
+        challenge = request.GET.get("hub.challenge")
+ 
+        if mode == "subscribe" and token == VERIFY_TOKEN:
+
+            return HttpResponse(challenge, status=200)
+        else:
+
+            return HttpResponse("Verification failed", status=403)
+
+    if request.method == "POST":
+        return HttpResponse("EVENT_RECEIVED", status=200)
+
+
+
+
+
+#  AI language chatbot --------------------------------------
+def send_text_message(phone, text):
+    url = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
+
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": phone,
+        "type": "text",
+        "text": {"body": text}
+    }
+
+    requests.post(url, headers=headers, json=payload)
+
+
+import json
+import time
+import requests
 import os
-import threading
-import traceback
 
-from .services import process_whatsapp_message
-from .stt import voice_to_text
-from .voice import text_to_voice
-from .twilio_sender import send_whatsapp_voice
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from dotenv import load_dotenv
 
-class TwilioWhatsAppWebhook(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        print("\n========== 🔔 WEBHOOK HIT ==========")
-        try:
-            from_number = request.data.get("From")
-            body = (request.data.get("Body") or "").strip()
-
-            num_media = int(request.data.get("NumMedia", 0))
-            media_type = request.data.get("MediaContentType0")
-            media_url = request.data.get("MediaUrl0")
-
-            print("📞 FROM RAW:", from_number)
-            print("💬 BODY RAW:", body)
-            print("📎 NUM MEDIA:", num_media)
-            print("🎧 MEDIA TYPE:", media_type)
-            print("🔗 MEDIA URL:", media_url)
-
-            if not from_number:
-                print("⚠️ NO FROM NUMBER – EMPTY RESPONSE")
-                return self.empty_response()
-
-            phone = from_number.replace("whatsapp:", "")
-            print("📱 CLEAN PHONE:", phone)
-
-            # ---------- AUDIO MESSAGE ----------
-            if num_media > 0 and media_type and media_type.startswith("audio"):
-                print("🎤 AUDIO MESSAGE DETECTED")
-
-                response = self.text_response(
-                    "I received your voice message. Processing it now."
-                )
-
-                print("🚀 STARTING ASYNC VOICE THREAD")
-                threading.Thread(
-                    target=self.process_voice_async,
-                    args=(phone, media_url),
-                    daemon=True
-                ).start()
-
-                return response
-
-            # ---------- /voice COMMAND ----------
-            if body.lower().startswith("/voice"):
-                print("🗣️ /voice COMMAND")
-
-                clean_text = body.replace("/voice", "", 1).strip()
-                print("✂️ CLEAN TEXT:", clean_text)
-
-                chatbot_name, reply_text = process_whatsapp_message(
-                    phone, clean_text
-                )
-
-                print("🤖 BOT NAME:", chatbot_name)
-                print("🤖 BOT REPLY:", reply_text)
-
-                voice_path = text_to_voice(reply_text)
-                print("📂 VOICE PATH:", voice_path)
-
-                voice_url = self.public_voice_url(voice_path)
-                print("🌍 VOICE URL:", voice_url)
-
-                return self.voice_response(voice_url)
-
-            # ---------- NORMAL TEXT ----------
-            print("📝 NORMAL TEXT FLOW")
-
-            chatbot_name, reply_text = process_whatsapp_message(phone, body)
-            print("🤖 BOT NAME:", chatbot_name)
-            print("🤖 BOT REPLY:", reply_text)
-
-            if not reply_text:
-                print("❌ EMPTY BOT REPLY")
-                reply_text = "Sorry, I couldn't generate a reply."
-
-            user = WhatsAppUser.objects.get(phone=phone)
-            print("👤 USER FOUND:", user.phone)
-            print("👋 HAS RECEIVED WELCOME:", user.has_received_welcome)
-
-            if user.has_received_welcome is False:
-                final_reply = f"{chatbot_name}:\n{reply_text}"
-                print("✨ FIRST MESSAGE – ADDING BOT NAME")
-            else:
-                final_reply = reply_text
-
-            print("📤 FINAL TEXT RESPONSE:", final_reply)
-            print("========== ✅ RESPONSE SENT ==========\n")
-
-            return self.text_response(final_reply)
-
-        except Exception as e:
-            print("❌ WEBHOOK ERROR:", e)
-            traceback.print_exc()
-            return self.text_response(
-                "Sorry, something went wrong. Please try again."
-            )
-
-    # -------------------------------------------------
-
-    def process_voice_async(self, phone, media_url):
-        print("\n========== 🎧 VOICE ASYNC START ==========")
-        try:
-            sid = os.getenv("TWILIO_SID")
-            token = os.getenv("TWILIO_AUTH_TOKEN")
-
-            # 🔐 Debug prints (SAFE)
-            print("🔐 TWILIO SID:", sid)
-            print("🔐 TWILIO AUTH TOKEN:", token[:6] + "****" if token else None)
-
-            user_text = voice_to_text(
-                media_url,
-                auth=(sid, token),  # ✅ ONLY (sid, token)
-            )
-
-            print("📝 VOICE → TEXT:", user_text)
-
-            chatbot_name, reply_text = process_whatsapp_message(phone, user_text)
-            print("🤖 BOT REPLY (VOICE):", reply_text)
-
-            voice_path = text_to_voice(reply_text)
-            print("📂 VOICE PATH:", voice_path)
-
-            voice_url = self.public_voice_url(voice_path)
-            print("🌍 VOICE URL:", voice_url)
-
-            send_whatsapp_voice(phone, voice_url)
-            print("✅ VOICE SENT")
-
-        except Exception as e:
-            print("❌ VOICE ASYNC ERROR:", e)
-            traceback.print_exc()
-
-        print("========== 🎧 VOICE ASYNC END ==========\n")
+# Load env vars
+load_dotenv()
 
 
-    # -------------------------------------------------
 
-    def public_voice_url(self, path: str) -> str:
-        url = f"https://fed-where-theater-las.trycloudflare.com/{path}"
-        print("🌐 PUBLIC URL GENERATED:", url)
-        return url
 
-    def text_response(self, text: str):
-        print("📨 RETURNING TEXT XML")
-        return HttpResponse(
-            f"""<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Message>
-        <Body>{text}</Body>
-    </Message>
-</Response>
-""",
-            content_type="text/xml",
-            status=200,
-        )
+# API_TOKEN='384d8c439f6c80d9d3a16fa2f26ab415f939da5a42ab4391cf9a44af6edebc9a'
+# API_BASE_URL='https://wasenderapi.com/api'
+# VERIFY_TOKEN='e3292b903698b1eeb6735d14c272c7f5'
 
-    def voice_response(self, url: str):
-        print("📨 RETURNING VOICE XML")
-        return HttpResponse(
-            f"""<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Message>
-        <Media>{url}</Media>
-    </Message>
-</Response>
-""",
-            content_type="text/xml",
-            status=200,
-        )
+# simple in-memory dedup (same as Flask)
+processed_messages = set()
 
-    def empty_response(self):
-        print("📭 EMPTY RESPONSE SENT")
-        return HttpResponse(
-            "<Response></Response>",
-            content_type="text/xml",
-            status=200,
-        )
+
+
+
+
+
+
+
+def handle_bot_logic(sender, text):
+    lower_text = text.lower().strip()
+    print("🤖 Processing logic for:", lower_text)
+
+    if lower_text in ["hi", "hello"]:
+        reply_text = "Hello from Python! 🐍 Your bot is now running on Django."
+    elif lower_text == "status":
+        reply_text = "Python bot is online and working! ✅"
+    else:
+        reply_text = f"Echo: {text}"
+
+    send_text_message(sender, reply_text)
+
+
+
+import requests
+import json
+import time
+
+
+
+
+
+API_BASE_URL = os.getenv("API_BASE_URL")
+API_TOKEN = os.getenv("API_TOKEN")
+
+
+def send_text_message(recipient: str, text: str):
+    url = f"{API_BASE_URL}/send-message"
+
+    headers = {
+        "Authorization": f"Bearer {API_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "to": recipient,
+        "text": text,
+    }
+
+    print("\n================= 📤 SENDING MESSAGE =================")
+    print("⏰ Time      :", time.strftime("%Y-%m-%d %H:%M:%S"))
+    print("📞 Recipient :", recipient)
+    print("📝 Text      :", text)
+    print("🌐 URL       :", url)
+    print("🔐 Headers   :", headers)
+    print("📦 Payload   :", json.dumps(payload, indent=2))
+    print("======================================================")
+
+    try:
+        res = requests.post(url, json=payload, headers=headers, timeout=10)
+
+        print("\n================= 📥 API RESPONSE ====================")
+        print("📡 Status    :", res.status_code)
+        print("📄 Response  :", res.text)
+        print("======================================================")
+
+        if res.status_code in (200, 201):
+            print("✅ Message sent successfully\n")
+        else:
+            print("❌ API returned error\n")
+
+    except requests.exceptions.Timeout:
+        print("⏱️ ERROR: Request timed out\n")
+    except requests.exceptions.ConnectionError:
+        print("🌐 ERROR: Network connection issue\n")
+    except Exception as e:
+        print("🔥 UNKNOWN ERROR:", str(e), "\n")
+
+
+# bot/views.py
+import json
+from django.http import HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+from accounts.services.router import route_message
+from accounts.services.sender import send_text_message
+
+
+@csrf_exempt
+def meta_webhook(request):
+    if request.method != "POST":
+        return HttpResponse("OK")
+
+    try:
+        data = json.loads(request.body.decode())
+        incoming = data.get("data", {}).get("messages", {})
+
+        text = incoming.get("messageBody")
+        sender = incoming.get("remoteJid")
+
+        if not text or not sender:
+            return HttpResponse("NO_MESSAGE")
+
+        reply = route_message(sender, text)
+        send_text_message(sender, reply)
+
+    except Exception as e:
+        print("🔥 WEBHOOK ERROR:", str(e))
+
+    return HttpResponse("EVENT_RECEIVED")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -423,9 +390,7 @@ from .utils import time_ago
 def admin_dashboard(request):
     today = now().date()
 
-    # ===============================
-    # 1️⃣ ACTIVE LEARNERS
-    # ===============================
+
     total_users = WhatsAppUser.objects.count()
 
     last_7 = WhatsAppUser.objects.filter(
@@ -444,9 +409,6 @@ def admin_dashboard(request):
         if prev_7 > 0 else 0
     )
 
-    # ===============================
-    # 2️⃣ WEEKLY ACTIVITY
-    # ===============================
     week_data = []
 
     for i in range(6, -1, -1):
@@ -463,9 +425,7 @@ def admin_dashboard(request):
             "count": count
         })
 
-    # ===============================
-    # 3️⃣ RECENT SUBSCRIBERS
-    # ===============================
+
     subs = (
         WhatsAppUserSubscription.objects
         .filter(plan__name__in=["starter", "pro"], is_active=True)

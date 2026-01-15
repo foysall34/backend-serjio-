@@ -1,4 +1,4 @@
-# accounts/serializers.py
+
 from rest_framework import serializers
 from .models import User
 
@@ -54,7 +54,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 
-# accounts/serializers.py
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework.exceptions import AuthenticationFailed
 
@@ -130,9 +129,6 @@ class BotSettingsSerializer(serializers.ModelSerializer):
             "knowledge_pdf",
         ]
 
-    # -------------------------
-    # GLOBAL CLEANING (IMPORTANT)
-    # -------------------------
     def validate(self, attrs):
         """
         Ignore empty strings on update (partial=True)
@@ -143,9 +139,7 @@ class BotSettingsSerializer(serializers.ModelSerializer):
 
         return attrs
 
-    # -------------------------
-    # CREATE
-    # -------------------------
+  
     def create(self, validated_data):
         pdf = validated_data.pop("knowledge_pdf", None)
 
@@ -171,9 +165,7 @@ class BotSettingsSerializer(serializers.ModelSerializer):
 
         return bot
 
-    # -------------------------
-    # UPDATE
-    # -------------------------
+
     def update(self, instance, validated_data):
         pdf = validated_data.pop("knowledge_pdf", None)
 
